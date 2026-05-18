@@ -1,0 +1,50 @@
+name: nyaa-tts
+
+services:
+  tts:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nyaa-tts-api
+    restart: unless-stopped
+    environment:
+      - NYAA_TTS_CONFIG=/app/config/config.yaml
+      - HF_HOME=/app/models/hf_cache
+      - TRANSFORMERS_CACHE=/app/models/hf_cache
+      # Keep tokenizers from spamming warnings.
+      - TOKENIZERS_PARALLELISM=false
+    volumes:
+      - ./config:/app/config:ro
+      - ./presets:/app/presets:ro
+      - ./models:/app/models
+    expose:
+      - "8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 600s
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nyaa-tts-web
+    restart: unless-stopped
+    depends_on:
+      - tts
+    ports:
+      - "3093:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

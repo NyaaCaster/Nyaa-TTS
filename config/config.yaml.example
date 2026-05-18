@@ -1,0 +1,36 @@
+# Default config example for Nyaa-TTS.
+# Copy to config/config.yaml and edit before first run.
+
+# At least one key is required. Clients must send it via the `X-API-Key` header.
+api_keys:
+  - "change-me-to-a-long-random-string"
+
+model:
+  # Hugging Face repo id, or an absolute path to a locally downloaded directory.
+  # Recommended: use the absolute path produced by `download_models.*`. Loading
+  # the same model directly out of hf_cache hits a transformers 4.57 bug when
+  # qwen-tts loads the speech_tokenizer subfolder.
+  name: "/app/models/Qwen3-TTS-12Hz-0.6B-Base"
+  device: "cuda:0"
+  # bfloat16 is recommended on Ampere+ (RTX 30/40, A/H series).
+  dtype: "bfloat16"
+  # "sdpa" works out-of-the-box. Switch to "flash_attention_2" if you have
+  # flash-attn installed (lower VRAM, faster).
+  attn_implementation: "sdpa"
+
+limits:
+  max_text_chars: 1000
+  max_sample_seconds: 30
+  max_sample_size_mb: 20
+
+# Default language hint when the client doesn't specify one.
+# Use "Auto" to let the model detect, or one of:
+# Chinese, English, Japanese, Korean, German, French, Russian, Portuguese, Spanish, Italian
+default_language: "Auto"
+
+# Inside the container the presets directory is mounted at /app/presets by docker-compose.
+presets_dir: "/app/presets"
+
+server:
+  host: "0.0.0.0"
+  port: 8000
